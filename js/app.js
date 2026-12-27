@@ -125,7 +125,7 @@ loadList("data/app.json", $("#loadMsg"), data => {
   if (qp.get("now")) toast(`받은 링크: 지금 시계 ${st.own} mm에 맞춰 두었습니다.`);
   else if (st.measured) {
     const near = D.models.filter(x => x.cur > x.prev && x.v.some(y => Math.abs(y.w - st.own) <= 1));
-    $("#note").textContent = `지난번에 맞춘 ${st.own} mm입니다. ${seen && seen < D.week ? "새 측정에서" : "지난주보다"} 더 자주 나온 시계 중 1 mm 안은 ${near.length}종${near[0] ? `(${near[0].name})` : ""}.`;
+    $("#note").textContent = `지난번에 맞춘 ${st.own} mm입니다. ${seen && seen < D.week ? "새 측정에서" : "지난주보다"} 더 자주 나온 시계 중 1 mm 안은 ${near.length}종${near[0] ? `(${near[0].name}${near.length > 1 ? " 등" : ""})` : ""}.`;
   }
   store.set("week", D.week);
 });
