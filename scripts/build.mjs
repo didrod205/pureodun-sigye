@@ -1,9 +1,9 @@
 // data/*.json 으로 모든 쪽을 미리 만든다. 실행: node scripts/build.mjs
 import fs from "fs";
 import { IPHONES } from "../js/iphone.js";
-import { watch, outline } from "../js/draw.js";
+import { watch, outline, lookOf } from "../js/draw.js";
 const SITE = "https://didrod205.github.io/pureodun-sigye/", GR = "https://www.genrank.com/ko-kr/";
-const V = "5"; // 정적 파일 캐시 번호
+const V = "6"; // 정적 파일 캐시 번호
 const root = new URL("../", import.meta.url);
 const read = f => JSON.parse(fs.readFileSync(new URL("data/" + f, root)));
 const put = (f, s) => { const u = new URL(f, root); fs.mkdirSync(new URL("./", u), { recursive: true }); fs.writeFileSync(u, s); };
@@ -36,60 +36,67 @@ const head = (o) => `<!doctype html>
 <link rel="icon" href="${o.up}icon.svg" type="image/svg+xml"><link rel="preload" href="${o.up}fonts/Pretendard-SemiBold.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${o.up}css/style.css?v=${V}">
 ${o.ld ? `<script type="application/ld+json">${JSON.stringify(o.ld)}</script>` : ""}</head>`;
 const foot = up => `<footer><p class="src">출처: ${ext("https://www.genrank.com/ko-kr", "GenRank.com")}. ${day(week)} 주 측정, 방법론 7.3. 치수는 제조사 공식 페이지, ${day(checked)} 확인.</p>
-<p>시계 그림은 모양을 단순화했고 크기만 공식 치수입니다. 답에 자주 나온다고 더 좋은 시계라는 뜻은 아닙니다.</p>
+<p>시계 그림의 모양과 색은 단순화한 우리 그림이고 크기만 공식 치수입니다. 답에 자주 나온다고 더 좋은 시계라는 뜻은 아닙니다.</p>
 <p>기획, 자료 조사, 코드, 글을 AI(Claude)가 만들었습니다.</p>
 <nav aria-label="다른 페이지"><a href="${up}">실물 크기로 대 보기</a><a href="${up}facts/">세어 본 것</a><a href="${up}sources/">치수 출처와 한계</a><a href="https://github.com/didrod205/pureodun-sigye" target="_blank" rel="noopener">코드</a></nav></footer>`;
 const rings = (m, k = 6.04) => { // 같은 이름의 여러 크기를 한 점에 겹친 그림
   const one = m.v.length === 1, W = Math.max(...m.v.map(v => v.w)) + (one ? 8 : 4), H = Math.max(...m.v.map(v => v.h || v.w)) + (one ? 16 : 4);
   const S = [...m.v].sort((a, b) => b.w - a.w);
-  return `<svg class="rings mm" data-w="${W}" viewBox="${-W / 2} ${-H / 2} ${W} ${H}" style="width:${(W * k).toFixed(0)}px" role="img" aria-label="${esc(m.name)} ${m.v.map(v => size(v)).join(", ")} 겹친 윤곽">${m.v.length === 1 ? watch(m.v[0], m.shape, { len: H / 2 + 8, dig: m.dig, smart: m.smart }) : `<g class="soft">${watch(S.at(-1), m.shape, { len: H / 2, dig: m.dig, smart: m.smart })}</g>` + S.map((v, i) => {
-    const h = v.h && m.shape !== "round" ? v.h : v.w, x = (i - (S.length - 1) / 2) * 8;
+  return `<svg class="rings mm" data-w="${W}" viewBox="${-W / 2} ${-H / 2} ${W} ${H}" style="width:${(W * k).toFixed(0)}px" role="img" aria-label="${esc(m.name)} ${m.v.map(v => size(v)).join(", ")} 겹친 윤곽">${m.v.length === 1 ? watch(m.v[0], m.shape, { len: H / 2 + 8, dig: m.dig, smart: m.smart, look: lookOf(m.key, m.smart) }) : `<g class="soft">${watch(S.at(-1), m.shape, { len: H / 2, dig: m.dig, smart: m.smart, look: lookOf(m.key, m.smart) })}</g>` + S.map((v, i) => {
+    const h = v.h && m.shape !== "round" ? v.h : v.w, tw = [...v.s].reduce((n, c) => n + (c === "." ? .7 : /[0-9]/.test(c) ? 1.5 : 2.2), 0) / 2 + .8,
+      lim = Math.max(0, v.w / 2 - tw), x = Math.max(-lim, Math.min(lim, S.length > 3 ? (i % 2 ? 9 : -9) : (i - (S.length - 1) / 2) * 8)); // 글자가 자기 윤곽 밖으로 나가지 않게
     return outline({ w: v.w, h }, m.shape) + `<text x="${x.toFixed(1)}" y="${((m.shape === "round" ? -Math.sqrt((v.w / 2) ** 2 - x ** 2) : -h / 2) + .8).toFixed(2)}" text-anchor="middle">${esc(v.s)}</text>`; }).join("")}</svg>`;
 };
 const rowsHtml = (list, up) => `<ol class="rail">${list.map(({ m, v }) => `<li data-id="${m.key}.${esc(v.s)}"><a href="${up}?m=${m.key}&amp;s=${encodeURIComponent(v.s)}"><span class="nm">${esc(m.name)}${m.v.length > 1 ? ` <i>${esc(tab(v))}</i>` : ""}</span><span class="mmv">${v.w} mm</span><span class="bar" data-w="${v.w}" style="width:${(v.w * 6.04).toFixed(1)}px"></span></a></li>`).join("")}</ol>`;
 
-/* 첫 화면 */
-const first = byKey.prx || M[0], fv = first.v.find(v => v.s === "40") || first.v[0], own0 = 38;
-const start = [...flat].sort((a, b) => Math.abs(a.v.w - own0) - Math.abs(b.v.w - own0)).slice(0, 8).sort((a, b) => a.v.w - b.v.w);
+/* 첫 화면: 예시 36 mm 위에 추천 시계를 겹친 채로 시작한다 */
+const SHORT = { "fashion-watches-best-automatic-watches": "입문용 오토매틱", "fashion-watches-best-womens-watches": "여자 시계", "watches-everyday-wear-ko": "데일리", "watches-offer-value-money-ko": "가성비", "fashion-watches-transactional-luxury-watches": "200만원대", "fashion-watches-best-dress-watches": "정장", "fashion-watches-best-diver-watches": "다이버", "fashion-watches-best-luxury-watches-2": "명품", "electronics-wearables-best-general": "스마트워치", "electronics-wearables-best-general-3": "러닝용", "electronics-wearables-best-general-4": "스마트밴드", "electronics-wearables-best-general-5": "골프용" };
+const own0 = 36, near0 = m => [...m.v].sort((p, q) => Math.abs(p.w - own0) - Math.abs(q.w - own0))[0];
+const Q = Object.keys(SHORT).filter(k => qs.some(q => q.slug === k)).concat(qs.map(q => q.slug).filter(k => !SHORT[k])).map(k => ({ k, t: SHORT[k] || db.text[k], q: db.text[k], n: R.filter(r => r.q === k).length }));
+const first = byKey["khaki-field"] || M[0], fv = near0(first), q0 = Q.find(q => first.qs.includes(q.k)).k;
+const start = [...flat].filter(x => x.m.qs.includes(q0)).sort((a, b) => Math.abs(a.v.w - own0) - Math.abs(b.v.w - own0)).slice(0, 8).sort((a, b) => a.v.w - b.v.w);
 const kh = byKey["khaki-field"]?.v.find(v => v.s === "42");
-const pub = ({ key, name, shape, url, v, all, cur, prev, qs, dig, smart }) => ({ key, name, shape, url, v: v.map(({ hs, hUrl, ...x }) => x), all, cur, prev, qs, dig, smart });
-const base = { week, prev, weekKo: day(week), checkedKo: day(checked), answers: nNow, all: nAll, wrist: { women: wrist.women.p50, men: wrist.men.p50 } };
-const fresh = M.filter(m => m.cur > m.prev).flatMap(m => { const v = [...m.v].sort((p, q) => Math.abs(p.w - own0) - Math.abs(q.w - own0))[0]; return Math.abs(v.w - own0) <= 1 ? [{ m, v }] : []; }).sort((a, b) => (b.m.cur - b.m.prev) - (a.m.cur - a.m.prev));
+const pub = ({ key, name, shape, url, v, all, cur, prev, told, qs, dig, smart }) => ({ key, name, shape, url, v: v.map(({ hs, hUrl, ...x }) => x), all, cur, prev, told, qc: Object.fromEntries(qs.map(s => [s, R.filter(r => r.q === s && r.n[key]).length])), dig, smart });
+const base = { week, prev, weekKo: day(week), checkedKo: day(checked), answers: nNow, all: nAll, q: Q };
+const fresh = M.filter(m => m.cur > m.prev && Math.abs(near0(m).w - own0) <= 1);
 const range = (id, min, max, val, lab) => `<input type="range" id="${id}" min="${min}" max="${max}" step="0.5" value="${val}" aria-label="${lab}">`;
-const calrow = `<p class="cal"><span class="calTxt">아직 어림 크기</span><button type="button" class="calGo">카드로 맞추기</button></p>`;
-put("index.html", head({ title: "풀어 둔 시계: 선물할 시계, 실물 크기로 대 보기", desc: "그 사람이 풀어 둔 시계를 휴대폰 화면에 올려 크기를 재고, 치운 자리에 AI가 추천한 시계를 실물 크기로 겹쳐 봅니다. 후보 셋을 견주고 가게에 보여 줄 쪽지까지 만듭니다.", path: "", og: "home", up: "", ld: { "@context": "https://schema.org", "@type": "WebApplication", name: "풀어 둔 시계", url: SITE, applicationCategory: "ShoppingApplication", operatingSystem: "Web", inLanguage: "ko", offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" } } }) + `
+const said = m => `AI 답 ${nAll}편 중 ${m.all}편에 나왔고${m.told == null ? "요" : `, 크기까지 적은 답은 ${m.told}편뿐이에요`}`.replace("나왔고요", "나왔어요");
+put("index.html", head({ title: "풀어 둔 시계: 선물할 시계, 실물 크기로 대 보기", desc: "선물할 시계, 그 사람 시계 위에 대 보세요. 풀어 둔 시계로 크기를 재면 AI가 추천한 시계를 실물 크기로 겹쳐 보여 주고, 후보 셋을 견줘 가게에 보여 줄 쪽지까지 만듭니다.", path: "", og: "home", up: "", ld: { "@context": "https://schema.org", "@type": "WebApplication", name: "풀어 둔 시계", url: SITE, applicationCategory: "ShoppingApplication", operatingSystem: "Web", inLanguage: "ko", offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" } } }) + `
 <body class="home">
 <main>
-<div id="app" data-step="1" data-kind="round">
-<header><p class="logo">풀어 둔 시계</p><nav id="steps" aria-label="순서"><button type="button" data-go="0">맞추기</button><button type="button" data-go="1" aria-current="step">재기</button><button type="button" data-go="2">보기</button><button type="button" data-go="3">정하기<i id="nPick"></i></button></nav></header>
-<div id="head" aria-live="polite"><h1 id="ask">그 사람이 풀어 둔 시계를<br>빨간 원에 올려 보세요</h1><p id="note">줄은 양옆으로 눕히고, 긁힘이 걱정되면 얇은 비닐을 까세요.</p></div>
-<div id="stage"><svg id="scene" viewBox="-32 -30 64 60" role="img" aria-label="실물 크기 모눈 위의 시계 그림"><g class="ghost" transform="rotate(-90)">${watch({ w: 38, h: 45, t: 11 }, "round", { len: 70 })}</g><circle class="own dash" r="19"/></svg><div id="slip" hidden></div><p id="zoomed" role="status" hidden>화면이 확대됐어요. 두 손가락으로 되돌려야 실물 크기입니다.</p></div>
+<div id="app" data-step="2" data-kind="round">
+<header><p class="logo">풀어 둔 시계</p><nav id="steps" aria-label="순서"><button type="button" data-go="1">재기</button><button type="button" data-go="2" aria-current="step">보기</button><button type="button" data-go="3">정하기<i id="nPick"></i></button></nav></header>
+<div id="again" aria-label="다시 올 때 보는 줄"><button type="button" id="cOwn"><i>그 사람 시계</i><b id="cOwnV">예시 ${own0} mm</b></button><button type="button" id="cNew"><i>일요일마다 늘어난 비슷한 시계</i><b id="cNewV">이번 주 ${fresh.length}종 보기</b></button><label id="cDay"><i>선물할 날</i><b id="cDayV">날짜 넣기</b><input type="date" id="gday" aria-label="선물할 날"></label></div>
+<div id="head" aria-live="polite"><h1 id="ask">선물할 시계, 그 사람 <br>시계 위에 대 보세요</h1><p id="note"><b>예시: 지금 시계보다 ${fv.w - own0} mm 커요</b></p></div>
+<div id="chips" role="group" aria-label="AI에게 물은 질문으로 거르기">${Q.map(q => `<button type="button" data-f="${q.k}" aria-pressed="${q.k === q0}">${esc(q.t)}</button>`).join("")}<button type="button" data-f="" aria-pressed="false">전체</button></div>
+<button type="button" id="badge" class="calGo">아직 실물 크기가 아니에요 <u>카드로 맞추기</u></button>
+<div id="stage"><svg id="scene" viewBox="-32 -27 64 54" role="img" aria-label="${esc(first.name)} ${esc(tab(fv))} 위에 지금 시계 ${own0} mm 윤곽을 겹친 그림"><g transform="translate(0 -3)">${watch(fv, first.shape, { len: 60, look: lookOf(first.key) })}<circle class="own" r="${own0 / 2}"/></g></svg><div id="slip" hidden></div><p id="zoomed" role="status" hidden>화면이 확대됐어요. 두 손가락으로 되돌려야 실물 크기입니다.</p><p id="toast" role="status" hidden></p></div>
 <div id="desk"><p id="loadMsg" role="alert" hidden></p>
-<div id="p0" hidden><p class="lab"><span>오른쪽 선이 카드 끝에 닿게 미세요</span></p>${range("calR", 180, 460, 326, "카드 너비")}<button type="button" id="calOk" class="main">카드에 맞췄어요</button><button type="button" id="calNo" class="sub">카드 없이 먼저 둘러보기</button></div>
-<div id="p1"><div class="lab"><div class="kinds" role="group" aria-label="잴 것"><button type="button" data-kind-to="round" aria-pressed="true">둥근 시계</button><button type="button" data-kind-to="square" aria-pressed="false">네모</button><button type="button" data-kind-to="wrist" aria-pressed="false">손목</button></div><output id="ownOut" for="own">${own0} mm</output></div>
+<div id="p0" hidden><p class="lab">막대를 밀어 오른쪽 선을 카드 끝에</p>${range("calR", 180, 460, 326, "카드 너비")}<div id="calAsk" role="alert" hidden><p><b>카드 끝과 선이 딱 맞나요?</b> 막대를 아직 움직이지 않았어요.</p><div class="two"><button type="button" id="calYes" class="main">네, 딱 맞아요</button><button type="button" id="calMore" class="line">더 맞출게요</button></div></div><button type="button" id="calOk" class="main">맞췄어요</button><button type="button" id="calNo" class="sub">예시로 돌아가기</button></div>
+<div id="p1" hidden><div class="lab"><div class="kinds" role="group" aria-label="잴 것"><button type="button" data-kind-to="round" aria-pressed="true">둥근 시계</button><button type="button" data-kind-to="square" aria-pressed="false">네모</button><button type="button" data-kind-to="wrist" aria-pressed="false">손목</button></div><output id="ownOut" for="own">${own0} mm</output></div>
 <div class="dial"><button type="button" id="less" aria-label="0.5 mm 줄이기">−</button>${range("own", 18, 52, own0, "시계 지름")}<button type="button" id="more" aria-label="0.5 mm 키우기">+</button></div>
 <div class="dial one" id="rowH" hidden><span>긴 쪽</span>${range("ownH", 18, 60, 44, "긴 쪽 길이")}</div>
-<button type="button" id="go2" class="main">시계를 치우고 보기</button><button type="button" id="sample" class="sub">시계 없이 예시로 보기</button>${calrow}</div>
-<div id="p2" hidden><div class="who"><button type="button" id="prevW" aria-label="앞 시계">←</button><div><p id="wName">${esc(first.name)}</p><p id="wWon">${fv.won ? fv.won.toLocaleString("ko-KR") + "원" : ""}</p></div><button type="button" id="nextW" aria-label="다음 시계">→</button></div>
-<div id="sizes" role="group" aria-label="같은 이름의 다른 크기">${first.v.map((v, i) => `<button type="button" data-i="${i}" aria-pressed="${v === fv}">${esc(tab(v))}</button>`).join("")}</div>
-<div class="two"><button type="button" id="keep" class="main">후보에 담기 0/3</button><a id="maker" class="line" href="${esc(fv.wonUrl || fv.url)}" target="_blank" rel="noopener">제조사에서 보기</a></div>
-<p class="cnt" id="wCnt">${day(week).slice(6)} 주 AI 답 ${nNow}편 중 ${first.cur}편, 우리가 센 수. ${ext(first.url, "GenRank")}</p>${calrow}</div>
+<button type="button" id="go2" class="main">시계를 치우고 보기</button><button type="button" id="sample" class="sub">예시로 돌아가기</button></div>
+<div id="p2"><div class="who"><button type="button" id="prevW" aria-label="앞 시계">←</button><div><p id="wName">${esc(first.name)}</p><p id="wWon">${fv.won ? "공식 가격 " + fv.won.toLocaleString("ko-KR") + "원" : "공식 가격 확인 안 됨"}</p></div><button type="button" id="nextW" aria-label="다음 시계">→</button></div>
+<div id="acts" class="two"><button type="button" id="measure" class="main">그 사람 시계 재기</button><button type="button" id="keep" class="line">후보에 담기 0/3</button><button type="button" id="over" class="line" hidden>겹쳐 보기</button></div>
+<div class="row"><div id="sizes" role="group" aria-label="같은 이름의 다른 크기">${first.v.map((v, i) => `<button type="button" data-i="${i}" aria-pressed="${v === fv}">${esc(tab(v))}</button>`).join("")}</div><a id="maker" href="${esc(fv.wonUrl || fv.url)}" target="_blank" rel="noopener">제조사에서 보기</a></div>
+<p class="cnt" id="wCnt">${said(first)}. ${ext(first.url, "GenRank")}</p>
+<p class="cnt" id="wQ">질문 “${esc(db.text[q0])}” ${ext(qurl(q0), `GenRank ${day(week).slice(6)} 주`)}</p>
+<ol id="side"></ol></div>
 <div id="p3" hidden><div id="none"><button type="button" id="auto3" class="main">가까운 크기 셋 담아 보기</button><button type="button" id="back2" class="sub">내가 고르기</button></div><ol id="pickList"></ol>
 <div id="pickOn" hidden><button type="button" id="decide" class="main">정하기</button></div>
 <div id="doneOn" hidden><div class="two"><button type="button" id="memo" class="main">쪽지 복사</button><button type="button" id="send" class="line">같이 고르는 사람에게</button></div>
-<div class="dday"><label for="gday">선물할 날</label><input type="date" id="gday"><button type="button" id="ics">알림 만들기</button></div><button type="button" id="undo" class="sub">다시 고르기</button></div></div>
-<div id="fresh"><p id="freshT">이번 주 답에 늘어난 시계, <b>예시 ${own0} mm</b>와 1 mm 안 ${fresh.length}종</p><div id="freshL">${fresh.map(({ m, v }) => `<button type="button" data-id="${m.key}.${esc(v.s)}">${esc(m.name)}<i>${v.w}</i></button>`).join("")}</div></div>
-<p id="toast" role="status" hidden></p>
+<button type="button" id="ics" class="line">선물할 날 알림 만들기</button><button type="button" id="undo" class="sub">다시 고르기</button></div></div>
+<ol id="how"><li data-n="0">카드로 화면을 실물 크기로 맞추기</li><li data-n="1">풀어 둔 시계를 올려 크기 재기</li><li data-n="2">AI가 추천한 시계를 그 위에 겹쳐 보기</li><li data-n="3">하나로 정해 가게에 보여 줄 쪽지 받기</li></ol>
 </div></div>
 
 <section id="near"><h2 id="nearH">${own0} mm와 가까운 추천 시계</h2>
 <p class="lead">줄 길이가 실제 가로 길이, 빨간 선이 지금 시계입니다.</p>
-<div class="pickq"><label for="qsel">AI에게 물은 질문</label><select id="qsel"><option value="">질문 ${qs.length}개 전부</option>${qs.map(q => `<option value="${q.slug}">${esc(db.text[q.slug])}</option>`).join("")}</select></div>
-<div id="railBox">${rowsHtml(start, "")}</div><button type="button" id="moreRows" class="plain">크기 ${flat.length}가지 모두 보기</button>
+<div id="railBox">${rowsHtml(start, "")}</div><button type="button" id="moreRows" class="plain" hidden>모두 보기</button>
 <p class="src">시계 ${M.length}종, 크기 ${flat.length}가지. 이름은 ${ext(curl("products-fashion-watches"), "GenRank 시계")}와 ${ext(curl("products-electronics-wearables"), "웨어러블")} 질문의 답, 치수는 <a href="sources/">제조사 공식 페이지</a>.</p></section>
 
-<section id="fact"><h2>이름은 하나, 크기는 셋</h2>
-<figure>${rings(byKey.prx)}<figcaption>티쏘 PRX 25, 35, 40 mm를 겹친 윤곽</figcaption></figure>
+<section id="fact"><h2>AI는 이름만 말하고<br>크기는 거의 말하지 않아요</h2>
+<figure>${rings(byKey.prx)}<figcaption>티쏘 PRX 25, 35, 40 mm를 겹친 윤곽. 이름은 하나, 크기는 셋</figcaption></figure>
 <p>4주 동안 AI 답 ${nAll}편 중 <b>${byKey.prx.all}편</b>이 티쏘 PRX를 말했고, 크기까지 적은 답은 <b>${byKey.prx.told}편</b>입니다.</p>
 <p>여러 크기로 파는 시계 ${multi.length}종을 다 세어도 이름이 나온 ${pairs}번 중 ${told}번뿐입니다.</p>
 <p class="src">답 원문에서 우리가 센 수. ${span}, 질문 ${qs.length}개. ${ext(byKey.prx.url, "GenRank 티쏘 PRX")}, <a href="facts/">센 방법과 전체 표</a></p></section>
@@ -102,7 +109,7 @@ ${kh ? `<p>세로 ${kh.h} mm인 해밀턴 카키 필드 42 mm는 여성 손목�
 <details><summary>이름으로 찾기, 시계 ${M.length}종</summary><ul class="names">${M.map(m => `<li><a href="w/${m.key}/">${esc(m.name)}</a></li>`).join("")}</ul></details></section>
 </main>
 ${foot("")}
-<script type="application/json" id="seed">${JSON.stringify({ ...base, seed: true, models: [pub(first)] }).replace(/</g, "\\u003c")}</script>
+<script type="application/json" id="seed">${JSON.stringify({ ...base, seed: true, start: q0, models: [pub(first)] }).replace(/</g, "\\u003c")}</script>
 <script type="module" src="js/app.js?v=${V}"></script>
 </body></html>`);
 
@@ -167,7 +174,7 @@ put("sources/index.html", head({ title: `시계 ${M.length}종 ${flat.length}가
 <div class="tbl"><table><thead><tr><th>이름, 대표 모델</th><th>가로</th><th>세로</th><th>두께</th><th>g</th></tr></thead><tbody>${flat.map(({ m, v }) => `<tr><th><a href="../w/${m.key}/">${esc(m.name)}</a><br>${ext(v.url, esc(v.rep))}</th><td>${v.w}</td><td>${v.h ? hcell(v) : ""}</td><td>${v.t ?? ""}</td><td>${v.g ?? ""}</td></tr>`).join("")}</tbody></table></div>
 <p class="src">단위 mm. ${day(checked)} 확인.</p></main>${foot("../")}<script type="module" src="../js/page.js?v=${V}"></script></body></html>`);
 
-put("data/app.json", JSON.stringify({ ...base, models: M.map(pub) }));
+put("data/app.json", JSON.stringify({ ...base, start: q0, models: M.map(pub) }));
 const urls = ["", "facts/", "sources/", ...M.map(m => `w/${m.key}/`), ...qs.map(q => `q/${q.slug}/`)];
 put("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${SITE}${u}</loc><lastmod>${week}</lastmod></url>`).join("\n")}\n</urlset>\n`);
 put("robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`);

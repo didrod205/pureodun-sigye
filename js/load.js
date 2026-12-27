@@ -18,14 +18,14 @@ export async function loadList(url, box, onReady) {
     if (!res.ok) throw new Error("status " + res.status);
     const data = await res.json();
     if (!data.models || !data.models.length) {
-      say("이번 주 답에서 치수를 확인한 시계를 찾지 못했습니다. 지난 측정의 시계 하나로는 대 볼 수 있습니다.", true);
+      say("이번 주 답에서 치수를 확인한 시계를 찾지 못했습니다. 지금 보이는 시계는 그대로 대 볼 수 있습니다.", true);
       return;
     }
     say("");
     onReady(data);
   } catch (e) {
     say(e.name === "AbortError"
-      ? "10초 동안 추천 목록이 오지 않아 멈췄습니다. 티쏘 PRX 하나로는 그대로 대 볼 수 있습니다."
-      : "추천 목록을 읽지 못했습니다. 티쏘 PRX 하나로는 그대로 대 볼 수 있습니다.", true);
+      ? "10초 동안 추천 목록이 오지 않아 멈췄습니다. 지금 보이는 시계는 그대로 대 볼 수 있습니다."
+      : "추천 목록을 읽지 못했습니다. 지금 보이는 시계는 그대로 대 볼 수 있습니다.", true);
   } finally { clearTimeout(slow); clearTimeout(limit); }
 }

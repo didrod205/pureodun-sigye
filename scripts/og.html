@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>공유 그림 틀</title><link rel="stylesheet" href="../css/style.css">
+<!-- 1200x630 공유 그림. 로컬 서버에서 og.html?p=home, w-prx, q-..., facts, sources 를 열어 캡처한 것이 og/*.png 다 -->
+<style>body{width:1200px;height:630px;overflow:hidden;position:relative;background:#f1efeb}svg{position:absolute;right:0;top:0;width:600px;height:630px;background:#fff}h1{position:absolute;left:64px;top:84px;width:500px;font:800 58px/1.24 Pretendard;letter-spacing:-.035em;word-break:keep-all}p{position:absolute;left:64px;bottom:128px;width:490px;font:400 28px/1.45 Pretendard;color:#5f5c57;word-break:keep-all}b{position:absolute;left:64px;bottom:54px;font:800 28px Pretendard}</style>
+<svg></svg><h1></h1><p></p><b>풀어 둔 시계</b>
+<script type="module">
+import { watch, outline, lookOf } from "../js/draw.js";
+const D = await (await fetch("../data/app.json")).json(), p = new URLSearchParams(location.search).get("p"), svg = document.querySelector("svg");
+const set = (h, t) => { document.querySelector("h1").textContent = h; document.querySelector("p").textContent = t; };
+const art = (m, v, len) => watch(v, m.shape, { len, dig: m.dig, smart: m.smart, look: lookOf(m.key, m.smart) }), M = k => D.models.find(x => x.key === k);
+const lab = v => /^[\d.]+$/.test(v.s) ? v.s : v.s;
+let o = "", W = 60;
+if (p === "home") { const m = M("khaki-field"); set("선물할 시계, 그 사람 시계 위에 대 보세요", "AI가 추천한 시계를 실물 크기로 겹쳐 보기"); o = art(m, m.v[0], 40) + '<circle class="own" r="18" style="stroke-width:.8"/>'; }
+else if (p[0] === "w") { const m = M(p.slice(2)), S = [...m.v].sort((a, b) => a.w - b.w), g = S.at(-1); W = Math.max(g.w + 16, (g.h || g.w) + 8, 40); set(m.name, `공식 크기 ${m.v.map(v => /^[\d.]+$/.test(v.s) ? v.w : `${v.s} ${v.w}`).join(", ")} mm`); o = art(m, g, 60) + S.slice(0, -1).map(v => outline(v, m.shape, "own")).join("").replaceAll('class="own"', 'class="own" style="stroke:#fff;stroke-width:1.3"') + S.slice(0, -1).map(v => outline(v, m.shape, "ring")).join(""); }
+else if (p[0] === "q") { const k = p.slice(2), q = D.q.find(x => x.k === k), a = D.models.filter(m => m.qc[k]).sort((x, y) => y.qc[k] - x.qc[k]); set(q.q, `AI 답에 나온 시계 ${a.length}종을 실물 크기로`); const t = a.slice(0, 4); W = 100; o = t.map((m, i) => { const v = m.v[0]; return `<svg x="${i % 2 ? 0 : -50}" y="${i > 1 ? 0 : -52.5}" width="50" height="52.5" viewBox="-25 -26.25 50 52.5" style="position:static;width:auto;height:auto">${art(m, v, 30)}</svg>`; }).join(""); }
+else if (p === "facts") { set("AI는 이름만 말하고 크기는 거의 말하지 않아요", "여러 크기로 파는 시계 이름이 나온 309번 중 크기를 적은 것은 51번"); W = 60; for (let i = 0; i < 309; i++) o += `<circle cx="${(i % 18) * 2.9 - 24.6}" cy="${Math.floor(i / 18) * 2.9 - 24.6}" r="1" fill="${i < 51 ? "#141414" : "#d8d4cc"}"/>`; }
+else { set("시계 39종, 크기 62가지의 공식 치수", "모두 제조사 공식 페이지에서 읽었습니다"); const a = D.models.flatMap(m => m.v.map(v => v.w)).sort((x, y) => x - y); a.forEach((w, i) => o += `<path d="M-26 ${i * .92 - 28}h${w}" stroke="#141414" stroke-width=".4"/>`); }
+svg.setAttribute("viewBox", `${-W / 2} ${-W * .525} ${W} ${W * 1.05}`); svg.innerHTML = (p[0] === "f" || p === "sources" ? "" : `<path class="g10" d="${Array.from({ length: 13 }, (_, i) => (i - 6) * 10).map(x => `M${x} -80V80M-80 ${x}H80`).join("")}"/>`) + o; await document.fonts.ready; document.title = "ok";
+</script>
