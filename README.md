@@ -23,20 +23,23 @@ AI에게 시계를 물으면 이름은 알려 주는데 크기는 거의 알려 
 
 ## 쓴 GenRank.com API
 
+API를 부르는 코드는 [`api/genrank.mjs`](api/genrank.mjs) 한 파일입니다. `scripts/refresh.mjs`가 매주 이것으로 답을 읽어 `data/answers.json`에 저장하고, `scripts/build.mjs`가 저장본으로 화면을 만듭니다.
+
 | 경로 | 쓰는 곳 |
 | --- | --- |
-| `GET /categories/{key}/questions` | 시계, 웨어러블 분야에서 질문 12개를 고를 때(처음 한 번) |
+| `GET /categories/{key}/questions` | 시계, 웨어러블 분야에서 질문 12개를 고를 때, 새 주마다 그 질문이 아직 측정되는지 볼 때 |
 | `GET /questions/{slug}/results` | 매주 AI 6곳의 답 원문. 이름과 크기를 세어 `data/answers.json`에 횟수만 저장 |
 
 답 원문은 저장소에 넣지 않습니다. 화면의 이름, 질문 옆에는 GenRank.com의 해당 페이지 링크와 측정 주를 적습니다.
 
 ## 파일
 
+- `api/genrank.mjs` GenRank.com API 호출
 - `js/load.js` 목록이 느리거나, 안 오거나, 비었을 때 화면에 알리는 코드
 - `js/scale.js` px과 mm 계산, `js/iphone.js` 아이폰 공식 화면 사양, `js/touch.js` 시계를 올려 둔 동안의 터치 처리
 - `js/draw.js` 시계 그림, `js/app.js` 화면 동작
 - `scripts/og.html` 공유 그림 틀(브라우저로 열어 캡처)
-- `scripts/refresh.mjs` 새 주 읽기, `scripts/count.mjs` 이름과 크기 세기, `scripts/build.mjs` 정적 페이지 만들기, `scripts/test-scale.mjs` 검산
+- `scripts/refresh.mjs` 새 주 읽기, `scripts/count.mjs` 이름과 크기 세기, `scripts/build.mjs` 정적 페이지 만들기(`index.html`, `q/`, `w/`, `facts/`, `sources/`, `data/app.json`은 저장소에 두지 않고 배포할 때 만듦), `scripts/test-scale.mjs` 검산
 - `data/dimensions.json` 제조사 공식 치수와 읽은 페이지 주소, `data/wrist.json` 손목너비
 
 ## 실행

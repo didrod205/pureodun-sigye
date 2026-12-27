@@ -3,23 +3,12 @@
 // 답 원문은 저장하지 않는다. 어느 주, 어느 질문, 어느 AI 의 답에 어떤 이름과 크기가 있었는지만 남긴다.
 import fs from "fs";
 import { namesIn } from "./count.mjs";
-const API = "https://www.genrank.com/api/v2", KEY = process.env.GENRANK_API_KEY;
-if (!KEY) { console.error("GENRANK_API_KEY 가 없습니다."); process.exit(1); }
+import { answersTo, questionsOf, wait } from "../api/genrank.mjs"; // GenRank.com API 호출
 const read = f => JSON.parse(fs.readFileSync(new URL("../data/" + f, import.meta.url)));
 const models = read("dimensions.json").models, qs = read("questions.json"), db = read("answers.json");
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function get(slug) {
-  for (let i = 0; i < 4; i++) {
-    const r = await fetch(`${API}/questions/${slug}/results?language=ko`, { headers: { Authorization: "Bearer " + KEY } });
-    if (r.ok) return r.json();
-    if (r.status !== 429 && r.status !== 503) throw new Error(`${slug} ${r.status}`);
-    await sleep(((+r.headers.get("retry-after") || 30) + 1) * 1000);
-  }
-  throw new Error(slug + " 네 번 실패");
-}
 const rows = [], text = {}; let week = null;
 for (const q of qs) {
-  const j = await get(q.slug);
+  const j = await answersTo(q.slug);
   if (!week) {
     week = j.week_start;
     if (week <= db.weeks[0]) { console.log("새 측정 주 없음:", week); process.exit(0); }
@@ -28,7 +17,12 @@ for (const q of qs) {
   text[q.slug] = j.question.text;
   for (const r of j.responses) if (r.status === "ok" && r.response_text)
     rows.push({ w: week, q: q.slug, m: r.model_id, n: namesIn(r.response_text, models) });
-  await sleep(6500); // 분당 10건 한도
+  await wait(6500); // 분당 10건 한도
+}
+for (const key of new Set(qs.map(q => q.cat))) { // 측정이 끝난 질문이 있으면 기록에 남긴다
+  const on = (await questionsOf(key)).questions.filter(x => x.status === "active").map(x => x.slug);
+  for (const q of qs) if (q.cat === key && !on.includes(q.slug)) console.warn("더 측정하지 않는 질문:", q.slug);
+  await wait(6500);
 }
 db.weeks = [week, ...db.weeks].slice(0, 4);
 db.text = { ...db.text, ...text };
