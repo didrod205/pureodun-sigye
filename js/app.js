@@ -1,7 +1,7 @@
-import { watch, outline, side, lookOf } from "./draw.js?v=6";
-import { scaleOf, fromCard, toPx, r1, CARD_H } from "./scale.js?v=6";
-import { loadList } from "./load.js?v=6";
-import { lockStage, secondFinger } from "./touch.js?v=6";
+import { watch, outline, side, lookOf, corner } from "./draw.js?v=7";
+import { scaleOf, fromCard, toPx, r1, CARD_H } from "./scale.js?v=7";
+import { loadList } from "./load.js?v=7";
+import { lockStage, secondFinger } from "./touch.js?v=7";
 const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const qp = new URLSearchParams(location.search), still = matchMedia("(prefers-reduced-motion:reduce)");
@@ -50,8 +50,8 @@ function wristLines(W, H) {
   return o;
 }
 const bars = (W, H, w) => { // 아래쪽 길이 막대 두 줄
-  const y = H / 2 - 7.2, line = (l, yy, c, t) => `<path class="dim ${c}" d="M${-l / 2} ${yy - .9}v1.8M${l / 2} ${yy - .9}v1.8M${-l / 2} ${yy}H${l / 2}"/><text class="dimt ${c}" x="0" y="${yy + .85}" text-anchor="middle">${t}</text>`;
-  return `<rect class="wipe" x="${-W / 2}" y="${y - 2.2}" width="${W}" height="12"/>` + line(w, y, "", `${r1(w)}`) + line(st.own, y + 4, "rd", can() ? `${st.real ? "지금" : "예시"} ${st.own}` : "지금 시계");
+  const y = H / 2 - 6.6, tag = st.own < 30 ? (st.real ? "지금" : "예시") : st.real ? "지금 시계" : "그 사람 시계 예시", line = (l, yy, c, t) => `<path class="dim ${c}" d="M${-l / 2} ${yy - .9}v1.8M${l / 2} ${yy - .9}v1.8M${-l / 2} ${yy}H${l / 2}"/><text class="dimt ${c}" x="0" y="${yy + .85}" text-anchor="middle">${t}</text>`;
+  return `<rect class="wipe" x="${-W / 2}" y="${y - 1.8}" width="${W}" height="12"/>` + line(w, y, "", `${r1(w)}`) + line(st.own, y + 3.9, "rd", can() ? `${tag} ${st.own}` : "지금 시계");
 };
 function scene() {
   const box = $("#stage"), W = box.clientWidth / K(), H = box.clientHeight / K(), svg = $("#scene"); if (!W || !H) return;
@@ -73,14 +73,14 @@ function scene() {
       o += `<g transform="translate(${dx} ${dy})">${watch(c, x.shape, { len: 90, ...opt(x) })}${own("own", true)}</g>`;
       if (room) o += `<g transform="translate(${dx + big / 2 + 3.4 + t / 2} ${dy})"><rect class="wipe" x="${-t / 2 - .6}" y="${-(c.h || c.w) / 2 - 1}" width="${t + 1.2}" height="${(c.h || c.w) + 2}"/>${side(c, x.shape)}</g>`;
       o += `<g transform="translate(${dx} 0)">${bars(W * 2, H, c.w)}</g>`;
-      if (room) o += `<text class="dimt" x="${dx + big / 2 + 3.4 + t / 2}" y="${H / 2 - 6.35}" text-anchor="middle">두께 ${r1(t)}</text>`;
+      if (room) o += `<text class="dimt" x="${dx + big / 2 + 3.4 + t / 2}" y="${H / 2 - 5.75}" text-anchor="middle">두께 ${r1(t)}</text>`;
     }
   } else if (st.step === 3 && !st.done) {
     const a = st.picks.map(find).filter(Boolean), s = a[st.sel]; let tags = "";
-    if (s) o += `<g transform="translate(-4 0)"><g class="soft">${watch(s.v, s.m.shape, { len: 90, ...opt(s.m) })}</g>${a.map((x, i) => {
-      const r = x.v.w / 2, h = (x.v.h || x.v.w) / 2, yy = [-9, 0, 9][i + (a.length === 1 ? 1 : 0)], xx = x.m.shape === "round" ? Math.sqrt(r * r - yy * yy) : r, X = W / 2 - 1.5;
+    if (s) o += `<g transform="translate(-4 0)"><g>${watch(s.v, s.m.shape, { len: 90, ...opt(s.m) })}</g>${a.map((x, i) => {
+      const r = x.v.w / 2, h = (x.v.h || x.v.w) / 2, yy = [-9, 0, 9][i + (a.length === 1 ? 1 : 0)], cr = Math.min(corner(x.v, x.m.shape), h), over = Math.abs(yy) - (h - cr), xx = x.m.shape === "round" ? Math.sqrt(r * r - yy * yy) : over > 0 ? r - cr + Math.sqrt(cr * cr - over * over) : r, X = W / 2 - 1.5;
       tags += `<path class="lead${i === st.sel ? " on" : ""}" d="M${xx} ${yy}H${X}"/><circle class="tag${i === st.sel ? " on" : ""}" cx="${X}" cy="${yy}" r="2.5"/><text class="tagt${i === st.sel ? " on" : ""}" x="${X}" y="${yy + 1}" text-anchor="middle">${i + 1}</text>`;
-      return outline(x.v, x.m.shape, i === st.sel ? "pick on" : "pick"); }).join("")}${st.kind === "wrist" ? "" : own("own", true)}${tags}</g>`;
+      return outline(x.v, x.m.shape, i === st.sel ? "pick on" : `pick n${i}`); }).join("")}${st.kind === "wrist" ? "" : own("own", true)}${tags}</g>`;
     else o += st.kind === "wrist" ? "" : own("own dash", true);
   }
   svg.innerHTML = o;
@@ -92,6 +92,11 @@ function morph() { // 시계를 넘기면 윤곽이 부드럽게 커지고 작�
   raf = requestAnimationFrame(tick);
 }
 
+/* 질문 고르기: 옆으로 미는 줄 대신 아래로 펼친다 */
+const fold = on => { $("#tools").classList.toggle("open", on); $("#qBtn").setAttribute("aria-expanded", on); };
+
+const same = () => { const a = st.picks.map(find).filter(Boolean).map(x => x.v.w), i = a.findIndex((w, k) => a.indexOf(w) !== k); return i < 0 ? "" : `${a.indexOf(a[i]) + 1}번과 ${i + 1}번은 가로가 같아요. `; };
+
 /* 글 */
 const qOf = k => D.q.find(q => q.k === k);
 function words() {
@@ -100,22 +105,23 @@ function words() {
   else if (st.step === 1) { h = wide.matches ? "그 사람 시계의<br>가로 길이를 넣으세요" : W ? "휴대폰 옆에 손목을<br>나란히 대 보세요" : `풀어 둔 시계를<br>빨간 ${st.kind === "square" ? "네모" : "원"}에 올려 보세요`;
     const a = wristAt($("#stage").clientWidth / K());
     n = wide.matches ? "화면에 시계를 올려 재기는 휴대폰에서 됩니다." : W ? (a.fit ? "빨간 두 선을 손목 양쪽 끝에 맞추세요." : a.out > 0 ? "화면보다 넓은 손목은 줄자로 잰 값을 맞추세요." : "손목 왼쪽 끝을 화면 왼쪽 가장자리에 대세요.") : "줄은 양옆으로 눕혀요. 긁힘이 걱정되면 얇은 비닐을 까세요."; }
-  else if (st.step === 2 && !st.real && !W) { h = "선물할 시계, 그 사람 <br>시계 위에 대 보세요"; n = `<b>예시: ${compare(y)}</b>`; }
+  else if (st.step === 2 && !st.real && !W) { h = "선물할 시계, <br>그 사람 시계 위에 대 보세요"; const d = r1(y.w - st.own); n = `${full({ m: x, v: y })}, 예시보다 <b>${d ? `${Math.abs(d)} mm ${d > 0 ? "커요" : "작아요"}` : "크지도 작지도 않아요"}</b>`; }
   else if (st.step === 2) {
-    let big = compare(y), sub = can() ? `${dims(y)}${y.g ? `, ${y.g} g` : ""}` : "카드로 맞추면 지금 시계와 얼마나 다른지 나와요.";
-    if (W) { const left = y.hk === "lug" ? r1(st.wrist - y.h) : null;
-      big = left === null || !can() ? (y.h ? `세로 ${y.h} mm 시계예요` : "세로 길이가 없는 시계예요") : left >= 0 ? `손목에 ${left} mm 남아요` : `손목 밖으로 ${-left} mm 나와요`;
-      sub = left === null ? "제조사가 러그 끝에서 끝까지를 적지 않아 남는 폭은 비웠어요." : `러그 끝에서 끝까지 ${y.h} mm, 손목 ${st.wrist} mm`; }
+    let big = compare(y), day0 = left(), sub = !can() ? "카드로 맞추면 지금 시계와 얼마나 다른지 나와요." : `지금 ${st.own} mm, 이 시계 ${y.w} mm${day0 === null ? "" : day0 ? `. 선물할 날까지 ${day0}일` : ". 오늘이 선물할 날"}`;
+    if (W) { const rest = y.hk === "lug" ? r1(st.wrist - y.h) : null;
+      big = rest === null || !can() ? (y.h ? `세로 ${y.h} mm 시계예요` : "세로 길이가 없는 시계예요") : rest >= 0 ? `손목에 ${rest} mm 남아요` : `손목 밖으로 ${-rest} mm 나와요`;
+      sub = rest === null ? "제조사가 러그 끝에서 끝까지를 적지 않아 남는 폭은 비웠어요." : `러그 끝에서 끝까지 ${y.h} mm, 손목 ${st.wrist} mm`; }
     h = `<small>${full({ m: x, v: y })}</small>${big}`; n = sub; }
   else if (st.done) { h = `<small>이 시계로 정했어요</small>${full(find(st.done))}`; n = "가게나 판매자에게 이 쪽지를 보여 주세요."; }
-  else { const c = st.picks.length; h = c > 1 ? `후보 ${c === 3 ? "셋" : "둘"}을<br>겹쳐 봤어요` : c ? "후보 하나를<br>담아 두었어요" : "아직 담은 후보가<br>없어요"; n = c ? "번호를 누르면 그 시계가 앞으로 나와요." : "보기에서 셋까지 담아 겹쳐 볼 수 있어요."; }
+  else { const c = st.picks.length; h = c > 1 ? `후보 ${c === 3 ? "셋" : "둘"}을<br>겹쳐 봤어요` : c ? "후보 하나를<br>담아 두었어요" : "아직 담은 후보가<br>없어요"; n = c ? same() + "번호를 누르면 앞으로 나와요." : "보기에서 셋까지 담아 겹쳐 볼 수 있어요."; }
   h = h.replace(/(\S)<br>/g, "$1 <br>"); if ($("#ask").innerHTML !== h) $("#ask").innerHTML = h; $("#note").innerHTML = n;
   const A = $("#app").dataset; A.step = st.step; A.kind = st.kind; A.done = st.done ? 1 : ""; A.real = st.real ? 1 : "";
   $$("#steps button").forEach(b => b.dataset.go == (st.step || 1) ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current"));
   $$("#how li").forEach(b => b.classList.toggle("on", +b.dataset.n === st.step));
   $("#nPick").textContent = st.picks.length || "";
   for (let i = 0; i < 4; i++) $("#p" + i).hidden = i !== st.step;
-  $("#chips").hidden = st.step !== 2; $("#badge").hidden = st.sure || st.step < 2 || !!st.done;
+  const T = $("#tools"); if (st.step !== 2) fold(false); $("#chips").hidden = $("#qBtn").hidden = st.step !== 2; $("#badge").hidden = st.sure || st.step < 2 || !!st.done; T.hidden = $("#badge").hidden && $("#qBtn").hidden;
+  $("#qBtn").textContent = qOf(st.f)?.t || (st.f === "fresh" ? "이번 주에 늘어난 시계" : "추천 시계 전체");
   /* 재기 */
   $$("[data-kind-to]").forEach(b => b.setAttribute("aria-pressed", b.dataset.kindTo === st.kind));
   const val = st[KEYS[st.kind]], r = $("#own"); r.min = W ? 38 : 18; r.max = W ? 80 : 52; r.value = val; r.setAttribute("aria-label", W ? "손목 너비" : st.kind === "square" ? "짧은 쪽 길이" : "시계 지름");
@@ -123,15 +129,15 @@ function words() {
   $("#rowH").hidden = st.kind !== "square"; $("#ownH").value = st.ownH;
   $("#go2").textContent = W ? "이 손목에 놓아 보기" : wide.matches ? "이 크기로 겹쳐 보기" : "시계를 치우고 보기"; $("#sample").textContent = st.real ? "그대로 두고 돌아가기" : "예시로 돌아가기";
   /* 보기 */
-  $("#wName").textContent = x.name; $("#wWon").textContent = y.won ? "공식 가격 " + won(y.won) : "공식 가격 확인 안 됨";
-  $("#sizes").innerHTML = x.v.length > 1 ? x.v.map((z, i) => `<button type="button" data-i="${i}" aria-pressed="${i === st.s}">${label(z)}</button>`).join("") : `<span>${y.w} mm 한 가지</span>`;
+  $("#wName").textContent = x.name; $("#wWon").innerHTML = y.won ? won(y.won) + "<small>공식 가격</small>" : "공식 가격 확인 안 됨"; $("#wWon").className = y.won ? "" : "no"; $("#wDim").lastChild.textContent = dims(y) + (y.g ? `, ${y.g} g` : "");
+  $("#sizes").innerHTML = x.v.length > 1 ? x.v.map((z, i) => `<button type="button" data-i="${i}" aria-pressed="${i === st.s}">${label(z)}</button>`).join("") : ""; $("#sizes").hidden = x.v.length < 2;
   const g = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`, q = qOf(st.f);
-  $("#wCnt").innerHTML = `AI 답 ${D.all}편 중 ${x.all}편에 나왔${x.told == null ? "어요" : `고, 크기까지 적은 답은 ${x.told}편뿐이에요`}. ${g(x.url, "GenRank")}`;
-  $("#wQ").innerHTML = q ? `질문 “${q.q}” ${q.n}편 중 ${x.qc[q.k] || 0}편. ${g("https://www.genrank.com/ko-kr/q/" + q.k, `GenRank ${D.weekKo.slice(6)} 주`)}` : st.f === "fresh" ? `${D.weekKo.slice(6)} 주 답에 지난주보다 더 나온 시계, ${st.own} mm와 1 mm 안 ${g("https://www.genrank.com/ko-kr/c/products-fashion-watches", "GenRank 시계")}` : `질문 ${D.q.length}개에 나온 시계 전부 ${g("https://www.genrank.com/ko-kr/c/products-fashion-watches", "GenRank 시계")}`;
+  $("#wCnt").lastChild.innerHTML = `${D.all}편 중 ${x.all}편에 나왔${x.told == null ? "어요" : `고, 크기까지 적은 답은 ${x.told}편뿐이에요`}. ${g(x.url, "GenRank")}`;
+  $("#wQ").lastChild.innerHTML = q ? `“${q.q}” ${q.n}편 중 ${x.qc[q.k] || 0}편. ${g("https://www.genrank.com/ko-kr/q/" + q.k, `GenRank ${D.weekKo.slice(6)} 주`)}` : st.f === "fresh" ? `${D.weekKo.slice(6)} 주 답에 지난주보다 더 나온 시계, ${st.own} mm와 1 mm 안 ${g("https://www.genrank.com/ko-kr/c/products-fashion-watches", "GenRank 시계")}` : `질문 ${D.q.length}개에 나온 시계 전부 ${g("https://www.genrank.com/ko-kr/c/products-fashion-watches", "GenRank 시계")}`;
   const c = st.picks.length, had = st.picks.includes(id()), full3 = c === 3, M1 = $("#measure"), K1 = $("#keep"), O1 = $("#over"), ex = !st.real && !W;
   M1.hidden = !ex || full3 && !ex; K1.hidden = full3 && !ex && !had; O1.hidden = full3 ? false : ex || !c || c === 1 && !had;
   if (full3) { M1.hidden = true; K1.hidden = !had; }
-  K1.textContent = had ? "담음, 빼기" : `후보에 담기 ${c}/3`; O1.textContent = full3 ? "셋을 겹쳐 보기" : c === 2 ? "둘을 겹쳐 보기" : "다른 시계도 보기";
+  K1.textContent = had ? "담음, 빼기" : `담기 ${c}/3`; O1.textContent = full3 ? "셋을 겹쳐 보기" : c === 2 ? "둘을 겹쳐 보기" : "다른 시계도 보기";
   K1.className = !ex && !had && !full3 ? "main" : "line"; O1.className = full3 || had && !ex ? "main" : "line";
   const shown = [M1, K1, O1].filter(b => !b.hidden); $("#acts").className = shown.length > 1 ? "two" : ""; $("#acts").style.direction = "";
   $("#maker").href = y.wonUrl || y.url;
@@ -142,7 +148,7 @@ function rail() {
   const q = qOf(st.f); let a = flat().filter(x => !q || x.m.qc[q.k]); const total = a.length;
   a.sort((p, q) => Math.abs(p.v.w - st.own) - Math.abs(q.v.w - st.own)); if (!st.all) a = a.slice(0, 8); a.sort((p, q) => p.v.w - q.v.w);
   $("#nearH").textContent = `${st.own} mm와 가까운 ${q ? q.t + " " : ""}추천 시계`;
-  $("#railBox").innerHTML = `<ol class="rail" style="--now:${toPx(st.own, K())}px">${a.map(x => `<li><button type="button" data-id="${x.m.key}.${x.v.s}"><span class="nm">${x.m.name}${x.m.v.length > 1 ? ` <i>${label(x.v)}</i>` : ""}</span><span class="mmv">${x.v.w} mm <b>${diff(x.v)}</b></span><span class="bar" style="width:${toPx(x.v.w, K())}px"></span></button></li>`).join("")}</ol>`;
+  $("#railBox").innerHTML = `<ol class="rail" style="--now:${toPx(st.own, K())}px">${a.map(x => `<li><button type="button" data-id="${x.m.key}.${x.v.s}"><span class="nm">${x.m.name} <i>${/^[\d.]+$/.test(x.v.s) ? "" : x.v.s + " "}${x.v.w} mm</i></span><span class="mmv"><b>${diff(x.v)}</b></span><span class="bar" style="width:${toPx(x.v.w, K())}px"></span></button></li>`).join("")}</ol>`;
   const b = $("#moreRows"); b.hidden = total <= 8; b.textContent = st.all ? "가까운 8개만 보기" : `${total}가지 모두 보기`;
 }
 /* 이번 주 답에 더 늘어난 시계 가운데 이 크기와 1 mm 안. 다시 올 이유 */
@@ -151,7 +157,7 @@ const left = () => { if (!st.day) return null; const n = Math.round((new Date(st
 function strip() {
   const a = D.seed ? null : fresh().length, d = left();
   $("#cOwnV").textContent = st.kind === "wrist" && !st.real ? `손목 ${st.wrist} mm` : `${st.real ? "" : "예시 "}${st.own} mm`;
-  if (a !== null) $("#cNewV").textContent = a ? `이번 주 ${a}종 보기` : "이번 주는 없음";
+  if (a !== null) $("#cNewV").textContent = a ? `비슷한 크기 ${a}종이 답에 늘었어요` : "이번 주는 늘어난 시계가 없어요";
   $("#cDayV").textContent = d === null ? "날짜 넣기" : d ? `${d}일 남음` : "오늘"; $("#gday").value = st.day;
 }
 const how = () => wide.matches ? "직접 넣은 값" : "휴대폰 화면에 대고 잰 값";
@@ -203,7 +209,9 @@ $("#sample").onclick = () => { if (!st.real) { st.kind = "round"; st.own = EX; }
 $("#measure").onclick = () => go(1); $("#cOwn").onclick = () => go(1); $("#over").onclick = () => st.picks.length > 1 ? go(3) : step(1);
 $("#cNew").onclick = () => { if (st.kind === "wrist") st.kind = "round"; if (fresh().length) { filter("fresh"); st.done = null; go(2); } };
 $("#cDay").onclick = () => { try { $("#gday").showPicker(); } catch {} }; $("#gday").onchange = e => { st.day = e.target.value; store.set("day", st.day); strip(); };
-$("#chips").onclick = e => { const b = e.target.closest("[data-f]"); if (b) { filter(b.dataset.f); hush(); draw(true); b.scrollIntoView({ block: "nearest", inline: "center", behavior: still.matches ? "auto" : "smooth" }); } };
+$("#chips").onclick = e => { const b = e.target.closest("[data-f]"); if (b) { filter(b.dataset.f); hush(); fold(false); draw(true); } };
+$("#qBtn").onclick = () => fold(!$("#tools").classList.contains("open"));
+addEventListener("pointerdown", e => { if (!e.target.closest("#tools")) fold(false); }); addEventListener("keydown", e => { if (e.key === "Escape") fold(false); });
 $("#side").onclick = e => { const b = e.target.closest("[data-id]"); if (b) show(b.dataset.id); };
 
 /* 보기 */
@@ -239,7 +247,7 @@ $("#send").onclick = async () => {
   copy(url, "링크를 복사했어요. 받은 사람도 카드로 맞추면 실물 크기로 봅니다.");
 };
 $("#ics").onclick = () => {
-  const d = st.day; if (!d) { $("#cDay").click(); return toast("위에서 선물할 날을 먼저 넣어 주세요."); }
+  const d = st.day; if (!d) { $("#cDay").click(); return toast("선물할 날을 먼저 넣어 주세요."); }
   const days = Math.floor((new Date(d + "T00:00") - Date.now()) / 864e5); if (days < 0) return toast("지난 날짜예요. 앞으로 올 날을 골라 주세요.");
   const before = days > 14 ? 14 : 1, s = d.replace(/-/g, ""), x = find(st.done), esc = t => t.replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n");
   const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//pureodun-sigye//KO", "BEGIN:VEVENT", `UID:${s}-${Date.now()}@pureodun-sigye`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, "")}`, `DTSTART;VALUE=DATE:${s}`, `SUMMARY:${esc("시계 선물하는 날, " + full(x))}`, `DESCRIPTION:${esc(memo())}`, "BEGIN:VALARM", `TRIGGER:-P${before}D`, "ACTION:DISPLAY", "DESCRIPTION:시계 주문할 때입니다", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");

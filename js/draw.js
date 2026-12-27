@@ -7,7 +7,7 @@ const LOOKS = [["#20242a", "#fff", "#9a6a45", "bar"], ["#223a5e", "#fff", "#3034
 const BANDS = ["#30343b", "#cfd4d6", "#53614f", "#bda98f"];
 export function lookOf(key, smart) { const n = [...key].reduce((a, c) => (a * 10 + c.charCodeAt(0)) % 9973, 0), l = LOOKS[n % LOOKS.length]; return smart ? ["#161616", "#fff", BANDS[n % 4], "bar"] : l; }
 const H = v => v.h || v.w;
-const corner = (v, s) => ({ round: v.w / 2, tonneau: v.w * .36, octagon: v.w * .3, cushion: v.w * .4, rect: v.w * .11, square: v.w * .27, pill: v.w * .48, band: v.w * .22 })[s] ?? v.w * .2;
+export const corner = (v, s) => ({ round: v.w / 2, tonneau: v.w * .36, octagon: v.w * .3, cushion: v.w * .4, rect: v.w * .11, square: v.w * .27, pill: v.w * .48, band: v.w * .22 })[s] ?? v.w * .2;
 const box = (w, h, rx, c = "", y = 0) => `<rect${c && ` class="${c}"`} x="${f(-w / 2)}" y="${f(-h / 2 + y)}" width="${f(w)}" height="${f(h)}" rx="${f(Math.max(0, Math.min(rx, w / 2, h / 2)))}"/>`;
 
 /* 케이스 윤곽: 가로 v.w, 세로 v.h 가 그대로 들어간다 */
@@ -15,7 +15,7 @@ export function caseShape(v, shape) {
   if (shape !== "round") return box(v.w, H(v), corner(v, shape));
   let lugs = ""; const w = v.w, y = H(v) / 2;
   if (y * 2 > w + 1) for (const sx of [-1, 1]) for (const sy of [-1, 1])
-lugs += `<path d="M${f(sx * w * .43)} ${f(sy * w * .24)}C${f(sx * w * .4)} ${f(sy * w * .38)} ${f(sx * w * .365)} ${f(sy * (y - w * .05))} ${f(sx * w * .345)} ${f(sy * (y - .6))}Q${f(sx * w * .34)} ${f(sy * y)} ${f(sx * w * .325)} ${f(sy * y)}H${f(sx * w * .275)}V${f(sy * w * .3)}Z"/>`;
+lugs += `<path d="M${f(sx * w * .42)} ${f(sy * w * .26)}C${f(sx * w * .375)} ${f(sy * w * .4)} ${f(sx * w * .345)} ${f(sy * (y - w * .07))} ${f(sx * w * .335)} ${f(sy * (y - .7))}Q${f(sx * w * .33)} ${f(sy * y)} ${f(sx * w * .315)} ${f(sy * y)}H${f(sx * w * .268)}V${f(sy * w * .3)}Z"/>`;
   return lugs + `<circle r="${f(w / 2)}"/>`;
 }
 /* 겹쳐 볼 때 쓰는 테두리만 */
