@@ -1,38 +1,75 @@
-// 시계 그림. 단위는 mm 그대로다(viewBox 1 = 1 mm). 모양은 단순화한 우리 그림이고 가로, 세로만 공식 치수다.
+// 시계 그림. 단위는 mm 그대로다(viewBox 1 = 1 mm). 가로, 세로, 두께만 공식 치수이고
+// 모양은 특정 제품을 베끼지 않은 우리 그림이다. 원형, 쿠션형, 네모, 스마트워치 네 갈래로만 그린다.
 const f = n => +n.toFixed(2);
+export const family = s => s === "round" ? "round" : ["tonneau", "octagon", "cushion"].includes(s) ? "cushion" : s === "rect" ? "rect" : "smart";
+const H = v => v.h || v.w;
+const corner = (v, s) => ({ round: v.w / 2, tonneau: v.w * .36, octagon: v.w * .3, cushion: v.w * .4, rect: v.w * .11, square: v.w * .27, pill: v.w * .48, band: v.w * .22 })[s] ?? v.w * .2;
+const box = (w, h, rx, c = "", y = 0) => `<rect${c && ` class="${c}"`} x="${f(-w / 2)}" y="${f(-h / 2 + y)}" width="${f(w)}" height="${f(h)}" rx="${f(Math.max(0, Math.min(rx, w / 2, h / 2)))}"/>`;
+
+/* 케이스 윤곽: 가로 v.w, 세로 v.h 가 그대로 들어간다 */
 export function caseShape(v, shape) {
-  const w = v.w, h = v.h || v.w, r = w / 2;
-  if (shape === "round") {
-    let lugs = "";
-    if (v.h && v.h > w + 1) { // 제조사가 러그까지의 세로를 적은 시계만 러그를 그린다
-      const y = v.h / 2;
-      for (const sx of [-1, 1]) for (const sy of [-1, 1])
-        lugs += `<path d="M${f(sx * w * .43)} ${f(sy * w * .25)}Q${f(sx * w * .37)} ${f(sy * y * .8)} ${f(sx * w * .335)} ${f(sy * y)}L${f(sx * w * .26)} ${f(sy * y)}L${f(sx * w * .26)} ${f(sy * w * .3)}Z"/>`;
-    }
-    return lugs + `<circle r="${f(r)}"/>`;
-  }
-  if (shape === "octagon") {
-    const c = w * 0.27, y = h / 2;
-    return `<path d="M${f(-r + c)} ${f(-y)}H${f(r - c)}L${f(r)} ${f(-y + c)}V${f(y - c)}L${f(r - c)} ${f(y)}H${f(-r + c)}L${f(-r)} ${f(y - c)}V${f(-y + c)}Z"/>`;
-  }
-  const rx = { rect: w * .1, square: w * .27, cushion: w * .36, pill: w * .48, band: w * .2, tonneau: w * .34 }[shape] ?? 2;
-  return `<rect x="${f(-r)}" y="${f(-h / 2)}" width="${f(w)}" height="${f(h)}" rx="${f(rx)}"/>`;
+  if (shape !== "round") return box(v.w, H(v), corner(v, shape));
+  let lugs = ""; const w = v.w, y = H(v) / 2;
+  if (y * 2 > w + 1) for (const sx of [-1, 1]) for (const sy of [-1, 1])
+lugs += `<path d="M${f(sx * w * .43)} ${f(sy * w * .24)}C${f(sx * w * .4)} ${f(sy * w * .38)} ${f(sx * w * .365)} ${f(sy * (y - w * .05))} ${f(sx * w * .345)} ${f(sy * (y - .6))}Q${f(sx * w * .34)} ${f(sy * y)} ${f(sx * w * .325)} ${f(sy * y)}H${f(sx * w * .275)}V${f(sy * w * .3)}Z"/>`;
+  return lugs + `<circle r="${f(w / 2)}"/>`;
 }
-export function strap(v, shape, len) {
-  const h = v.h || v.w, sw = v.w * (["pill", "band"].includes(shape) ? .78 : .5), y0 = h / 2 - v.w * .12;
-  return `<path class="strap" d="M${f(-sw / 2)} ${f(-len)}V${f(-y0)}H${f(sw / 2)}V${f(-len)}M${f(-sw / 2)} ${f(len)}V${f(y0)}H${f(sw / 2)}V${f(len)}"/>`;
-}
-function dial(v, shape) {
-  const w = v.w, h = v.h || v.w, round = shape === "round" || shape === "octagon" || shape === "cushion" || shape === "tonneau";
-  if (["pill", "band", "square"].includes(shape))
-    return `<rect class="thin" x="${f(-w * .4)}" y="${f(-h * .42)}" width="${f(w * .8)}" height="${f(h * .84)}" rx="${f(w * (shape === "pill" ? .38 : .16))}"/>` + hands(w * .3);
-  if (round) {
-    const r = Math.min(w, h) * .41; let t = `<circle class="thin" r="${f(r)}"/>`;
-    for (let i = 0; i < 12; i++) t += `<path class="tick" d="M0 ${f(-r * .95)}V${f(-r * (i % 3 ? .87 : .78))}" transform="rotate(${i * 30})"/>`;
-    return t + hands(r * .72);
+/* 겹쳐 볼 때 쓰는 테두리만 */
+export const outline = (v, shape, c = "ring") => shape === "round" ? `<circle class="${c}" r="${f(v.w / 2)}"/>` : box(v.w, H(v), corner(v, shape), c);
+
+function strap(v, shape, len, plain) {
+  const w = v.w, y = H(v) / 2, fam = family(shape);
+  const a = w * ({ round: .255, cushion: .31, rect: .36, smart: shape === "pill" || shape === "band" ? .4 : .32 })[fam], b = a * (fam === "cushion" ? .82 : .86);
+  const y0 = shape === "round" ? w * .42 : y - w * .1; let o = "";
+  for (const s of [-1, 1]) {
+    o += `<path class="strap" d="M${f(-a)} ${f(s * y0)}L${f(-b)} ${f(s * len)}H${f(b)}L${f(a)} ${f(s * y0)}Z"/>`;
+    const at = d => a + (b - a) * Math.min(1, d / (len - y0));
+    if (fam === "cushion") for (let d = w * .1 + 1.6; y0 + d < len; d += 4.4) { const e = at(d); o += `<path class="link" d="M${f(-e)} ${f(s * (y0 + d))}H${f(e)}M${f(-e * .5)} ${f(s * (y0 + d))}V${f(s * Math.min(len, y0 + d + 4.4))}M${f(e * .5)} ${f(s * (y0 + d))}V${f(s * Math.min(len, y0 + d + 4.4))}"/>`; }
+    else if (fam === "smart") { for (let d = w * .1 + 11; y0 + d < len; d += 5) o += `<rect class="link" x="-1.1" y="${f(s * (y0 + d) - .7)}" width="2.2" height="1.4" rx=".7"/>`; }
+    else if (!plain) { const g = y0 + (shape === "round" ? Math.max(1.5, y - y0 + 1.4) : w * .1 + 1.4); o += `<path class="stitch" d="M${f(-a + 1.4)} ${f(s * g)}L${f(-b + 1.4)} ${f(s * len)}M${f(a - 1.4)} ${f(s * g)}L${f(b - 1.4)} ${f(s * len)}"/>`; }
   }
-  const a = w * .39, b = h * .37;
-  return `<rect class="thin" x="${f(-a)}" y="${f(-b)}" width="${f(a * 2)}" height="${f(b * 2)}" rx=".8"/><path class="tick" d="M0 ${f(-b * .95)}V${f(-b * .78)}M0 ${f(b * .95)}V${f(b * .78)}M${f(-a * .93)} 0H${f(-a * .72)}M${f(a * .93)} 0H${f(a * .72)}"/>` + hands(a * .8);
+  return o;
 }
-const hands = l => `<path class="hand" d="M0 0V${f(-l * .62)}" transform="rotate(-54)"/><path class="hand" d="M0 0V${f(-l * .95)}" transform="rotate(58)"/><circle class="pin" r=".7"/>`;
-export const watch = (v, shape, len = 60) => strap(v, shape, len) + `<g class="case">${caseShape(v, shape)}</g>` + dial(v, shape);
+const crown = (w, y = 0) => `<path class="crown" d="M${f(w / 2 - .2)} ${f(y - 1.3)}h.5v-.5h1.2q.5 0 .5 .5v2.6q0 .5 -.5 .5h-1.2v-.5h-.5z"/>`;
+function ticks(r, dark) { // 60칸과 열두 칸
+  let a = "", b = "";
+  for (let i = 0; i < 60; i++) {
+    const t = i * Math.PI / 30, s = Math.sin(t), c = -Math.cos(t), p = (q, u) => `${f(s * q)} ${f(c * q)}`;
+    if (i % 5) a += `M${p(r * .97)}L${p(r * .925)}`; else b += `M${p(r * .95)}L${p(r * (i % 15 ? .8 : .74))}`;
+  }
+  return `<path class="min ${dark}" d="${a}"/><path class="bar5 ${dark}" d="${b}"/>`;
+}
+const hand = (l, w, deg, c) => `<path class="hand ${c}" d="M0 ${f(l * .16)}L${f(-w / 2)} 0L${f(-w * .32)} ${f(-l * .9)}L0 ${f(-l)}L${f(w * .32)} ${f(-l * .9)}L${f(w / 2)} 0Z" transform="rotate(${deg})"/>`;
+const hands = (l, c) => hand(l * .62, l * .1, -56, c) + hand(l * .94, l * .075, 48, c) + `<path class="sec ${c}" d="M0 ${f(l * .22)}V${f(-l * .95)}" transform="rotate(205)"/><circle class="pin ${c}" r="${f(Math.max(.45, l * .055))}"/>`;
+const digits = (size, y = 0, t = "10:08") => `<text class="lcd" y="${f(y + size * .36)}" font-size="${f(size)}" text-anchor="middle">${t}</text>`;
+
+function face(v, shape, dig) {
+  const w = v.w, h = H(v), fam = family(shape), m = Math.min(w, h);
+  if (dig) { // 숫자판 시계: 액정 하나
+    const a = w * .7, b = h * .42;
+    return box(w * .86, h * .8, w * .08, "bezel") + box(a, b, .8, "screen", h * .02) + digits(a * .33, h * .03) + `<path class="link" d="M${f(-w * .3)} ${f(-h * .28)}H${f(w * .3)}M${f(-w * .2)} ${f(h * .33)}H${f(w * .2)}"/>`;
+  }
+  if (fam === "round") { const r = w * .425; return `<circle class="bezel" r="${f(w * .465)}"/><circle class="dial dk" r="${f(r)}"/>` + ticks(r, "dk") + hands(r * .82, "dk"); }
+  if (fam === "cushion") { const r = m * .405; return `<circle class="bezel" r="${f(m * .455)}"/><circle class="dial gr" r="${f(r)}"/>` + ticks(r, "") + hands(r * .82, ""); }
+  if (fam === "rect") {
+    const a = w * .36, b = h * .375, q = w * .3, z = b - (a - q); let bars = "";
+    for (let i = 0; i < 12; i++) { const t = i * Math.PI / 6, s = Math.sin(t), c = -Math.cos(t), k = Math.min(q / Math.max(1e-6, Math.abs(s)), z / Math.max(1e-6, Math.abs(c))), d = i % 3 ? .84 : .74; bars += `M${f(s * k * .97)} ${f(c * k * .97)}L${f(s * k * d)} ${f(c * k * d)}`; }
+    return box(w * .82, h * .84, w * .05, "bezel") + box(a * 2, b * 2, .5, "dial") + box(q * 2, z * 2, .2, "track") + `<path class="bar5" d="${bars}"/>` + hands(q * .95, "");
+  }
+  if (shape === "cushion" || shape === "round") { const r = m * .42; return `<circle class="screen" r="${f(r)}"/>` + digits(r * .62); }
+  return box(w * .88, h * .9, corner(v, shape) * .82, "screen") + (h / w > 1.35 ? digits(w * .42, -w * .2, "10") + digits(w * .42, w * .22, "08") : digits(w * .27, -h * .04) + `<path class="arc" d="M${f(-w * .26)} ${f(h * .24)}H${f(w * .26)}"/><path class="arc on" d="M${f(-w * .26)} ${f(h * .24)}H${f(w * .08)}"/>`);
+}
+/* 둥근 스마트워치도 스마트워치로 그린다 */
+export function watch(v, shape, { len = 60, dig = false, smart = false } = {}) {
+  const roundSmart = smart && (shape === "round" || shape === "cushion"), st = roundSmart ? "square" : shape;
+  const inner = roundSmart ? `<circle class="screen" r="${f(Math.min(v.w, H(v)) * .43)}"/>` + digits(v.w * .26, -v.w * .02) + `<path class="arc" d="M${f(-v.w * .2)} ${f(v.w * .19)}H${f(v.w * .2)}"/><path class="arc on" d="M${f(-v.w * .2)} ${f(v.w * .19)}H${f(v.w * .06)}"/>` : face(v, shape, dig);
+  const knob = shape === "pill" || shape === "band" ? "" : crown(v.w, smart ? -H(v) * .16 : 0);
+  return strap(v, st, len, dig) + (dig ? "" : knob) + `<g class="case">${caseShape(v, shape)}</g>` + inner;
+}
+/* 옆모습: 왼쪽이 손목, 오른쪽이 유리. 가로 전체가 공식 두께 v.t 이다 */
+export function side(v, shape) {
+  const t = v.t, y = H(v) / 2, L = -t / 2, R = t / 2, c = Math.min(y * .5, t * .55), lug = shape === "round" && H(v) > v.w + 1, e = lug ? v.w / 2 : y;
+  const lugs = lug ? [-1, 1].map(s => `<path d="M${f(R - t * .34)} ${f(s * e * .8)}C${f(R - t * .36)} ${f(s * (e + (y - e) * .7))} ${f(L + t * .46)} ${f(s * y)} ${f(L + t * .2)} ${f(s * y)}Q${f(L + t * .08)} ${f(s * y)} ${f(L + t * .1)} ${f(s * (y - 1))}L${f(L + t * .2)} ${f(s * e * .7)}Z"/>`).join("") : "";
+  return `<g class="case">${lugs}<path d="M${f(L)} ${f(-e * .72)}L${f(L + t * .16)} ${f(-e + c * .4)}Q${f(L + t * .2)} ${f(-e)} ${f(L + t * .34)} ${f(-e)}H${f(R - t * .3)}Q${f(R - t * .1)} ${f(-e)} ${f(R - t * .1)} ${f(-e + c * .6)}Q${f(R)} ${f(-e * .5)} ${f(R)} 0Q${f(R)} ${f(e * .5)} ${f(R - t * .1)} ${f(e - c * .6)}Q${f(R - t * .1)} ${f(e)} ${f(R - t * .3)} ${f(e)}H${f(L + t * .34)}Q${f(L + t * .2)} ${f(e)} ${f(L + t * .16)} ${f(e - c * .4)}L${f(L)} ${f(e * .72)}Z"/></g>`
+    + `<path class="link" d="M${f(L + t * .16)} ${f(-e + c * .5)}V${f(e - c * .5)}M${f(R - t * .1)} ${f(-e + c * .6)}V${f(e - c * .6)}"/>` + (["pill", "band"].includes(shape) ? "" : `<rect class="crown" x="${f(-Math.min(1.6, t * .16))}" y="-1.8" width="${f(Math.min(3.2, t * .32))}" height="3.6" rx=".8"/>`);
+}
