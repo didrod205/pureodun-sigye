@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://didrod205.github.io/pureodun-sigye/sitemap.xml

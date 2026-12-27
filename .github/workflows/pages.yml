@@ -1,0 +1,35 @@
+name: 갱신하고 배포
+on:
+  push: { branches: [main] }
+  schedule:
+    - cron: "0 3 * * 1,2"   # 월, 화 낮 12시(한국). 새 측정 주가 없으면 API 1건만 쓰고 끝난다.
+  workflow_dispatch:
+permissions: { contents: write, pages: write, id-token: write }
+concurrency: { group: pages }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: 새 주 읽기
+        if: github.event_name != 'push'
+        env: { GENRANK_API_KEY: "${{ secrets.GENRANK_API_KEY }}" }
+        run: node scripts/refresh.mjs
+      - name: 쪽 만들기와 검산
+        run: node scripts/build.mjs && node scripts/test-scale.mjs
+      - name: 바뀌었으면 커밋
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || (git commit -m "새 측정 주 반영" && git push)
+      - name: 올릴 파일 모으기
+        run: mkdir _site && cp -r index.html 404.html robots.txt sitemap.xml icon.svg css js data fonts og w q facts sources _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+      - uses: actions/deploy-pages@v4

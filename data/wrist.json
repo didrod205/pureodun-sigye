@@ -1,0 +1,2 @@
+{"item":"손목너비 (No 256, 3차원 전신 자동측정, 기본선자세)","survey":"제8차 한국인 인체치수조사, 국가기술표준원, 2021. 12. 측정 결과 자료","url":"https://sizekorea.kr/support/file/f9928e0e3f704ea69795d3fb2b790f1f","definition":"옆면에서 보아 손목가쪽점 수준에서의 손목둘레선상에 오른팔 앞뒤 너비인 직선거리","definitionUrl":"https://mods.go.kr/boardDownload.es?bid=12030&list_no=422680&seq=1","checked":"2026-12-27",
+"women":{"age":"20세~69세","n":2512,"mean":54,"p5":49,"p50":54,"p95":62},"men":{"age":"20세~69세","n":1976,"mean":61,"p5":54,"p50":61,"p95":68}}
