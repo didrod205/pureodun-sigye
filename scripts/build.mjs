@@ -2,7 +2,7 @@
 import fs from "fs";
 import { watch } from "../js/draw.js";
 const SITE = "https://didrod205.github.io/pureodun-sigye/", GR = "https://www.genrank.com/ko-kr/";
-const V = "3"; // 정적 파일 캐시 번호
+const V = "4"; // 정적 파일 캐시 번호
 const root = new URL("../", import.meta.url);
 const read = f => JSON.parse(fs.readFileSync(new URL("data/" + f, root)));
 const put = (f, s) => { const u = new URL(f, root); fs.mkdirSync(new URL("./", u), { recursive: true }); fs.writeFileSync(u, s); };

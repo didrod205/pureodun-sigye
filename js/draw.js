@@ -5,9 +5,9 @@ export function caseShape(v, shape) {
   if (shape === "round") {
     let lugs = "";
     if (v.h && v.h > w + 1) { // 제조사가 러그까지의 세로를 적은 시계만 러그를 그린다
-      const x = w * 0.29, lw = w * 0.085, y = v.h / 2;
+      const y = v.h / 2;
       for (const sx of [-1, 1]) for (const sy of [-1, 1])
-        lugs += `<path d="M${f(sx * (x - lw))} ${f(sy * r * .8)}L${f(sx * (x - lw))} ${f(sy * y)}L${f(sx * (x + lw))} ${f(sy * y)}L${f(sx * (x + lw * 2.6))} ${f(sy * r * .7)}Z"/>`;
+        lugs += `<path d="M${f(sx * w * .43)} ${f(sy * w * .25)}Q${f(sx * w * .37)} ${f(sy * y * .8)} ${f(sx * w * .335)} ${f(sy * y)}L${f(sx * w * .26)} ${f(sy * y)}L${f(sx * w * .26)} ${f(sy * w * .3)}Z"/>`;
     }
     return lugs + `<circle r="${f(r)}"/>`;
   }

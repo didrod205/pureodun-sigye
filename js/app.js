@@ -1,4 +1,4 @@
-import { watch } from "./draw.js";
+import { watch } from "./draw.js?v=4";
 import { guess, fromCard, toPx, r1, CARD_H } from "./scale.js";
 import { loadList } from "./load.js";
 const $ = s => document.querySelector(s);
